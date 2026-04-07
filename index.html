@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>88 Café - إدارة الطلبات</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body {
+  margin:0; font-family:'Tahoma',sans-serif; color:white; background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  background-size:400% 400%; animation:bgMove 12s ease infinite;
+}
+@keyframes bgMove {0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+h2 {text-align:center;font-size:28px;margin-bottom:15px;}
+.order {padding:15px; max-width:1400px; margin:auto;}
+.table-card {background:rgba(255,255,255,0.08); backdrop-filter:blur(15px); border-radius:18px; padding:12px; margin:10px 0; box-shadow:0 6px 20px rgba(0,0,0,0.3);}
+.table-card h3 {color:#ffd369; margin-bottom:8px; text-align:center;}
+.order-item {display:flex; justify-content:space-between; margin:4px 0; padding:4px; border-radius:6px;}
+.payBtn {margin-top:10px; padding:10px 20px; border:none; border-radius:25px; background:linear-gradient(45deg,#ff6600,#ff9966); cursor:pointer; color:white;}
+</style>
+</head>
+<body>
+
+<section class="order">
+<h2>📋 إدارة الطلبات - 88 Café</h2>
+<div id="tablesContainer"></div>
+<h3>إجمالي اليوم: <span id="dailyTotal">0</span> د.ع</h3>
+<h3>عدد الطلبات اليوم: <span id="dailyCount">0</span></h3>
+</section>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.6.1/firebase-app.js";
+import { getDatabase, ref, onValue, remove } from "https://www.gstatic.com/firebasejs/10.6.1/firebase-database.js";
+
+// إعداد Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyD4pAwLVIJp-YOzMX2WDqxAseTDxP3lek8",
+  authDomain: "cafe-51180.firebaseapp.com",
+  projectId: "cafe-51180",
+  storageBucket: "cafe-51180.app",
+  messagingSenderId: "723529852593",
+  appId: "1:723529852593:web:f7899b203b47c2f5b6a490",
+  measurementId: "G-PB4F4GMNFM"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const tablesRef = ref(db, 'orders');
+
+const tablesContainer = document.getElementById("tablesContainer");
+const dailyTotalEl = document.getElementById("dailyTotal");
+const dailyCountEl = document.getElementById("dailyCount");
+
+function renderOrders(data) {
+  tablesContainer.innerHTML = "";
+  let totalToday = 0;
+  let countToday = 0;
+
+  if(!data) { dailyTotalEl.textContent="0"; dailyCountEl.textContent="0"; return; }
+
+  for(const table in data) {
+    const ordersArr = Object.values(data[table]);
+    const tableCard = document.createElement("div");
+    tableCard.className = "table-card";
+    let tableTotal = 0;
+
+    let html = `<h3>طاولة: ${table}</h3>`;
+    ordersArr.forEach(order => {
+      order.orders.forEach(item => {
+        html += `<div class="order-item">${item.name} × ${item.quantity} = ${item.price * item.quantity} د.ع</div>`;
+        tableTotal += item.price * item.quantity;
+      });
+    });
+    html += `<strong>المجموع: ${tableTotal} د.ع</strong><br>`;
+    html += `<button class="payBtn" onclick="payTable('${table}')">سداد الطاولة</button>`;
+    tableCard.innerHTML = html;
+    tablesContainer.appendChild(tableCard);
+
+    totalToday += tableTotal;
+    countToday += ordersArr.length;
+  }
+
+  dailyTotalEl.textContent = totalToday;
+  dailyCountEl.textContent = countToday;
+}
+
+// ربط البيانات مباشرة مع Firebase
+onValue(tablesRef, snapshot => {
+  renderOrders(snapshot.val());
+});
+
+// دالة سداد الطاولة
+window.payTable = function(table){
+  if(confirm(`هل تريد سداد جميع الطلبات للطاولة ${table}؟`)){
+    remove(ref(db, 'orders/' + table));
+  }
+}
+</script>
+
+</body>
+</html>
